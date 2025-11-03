@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trabalho - Upload Múltiplo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            max-width: 600px;
+            width: 100%;
+        }
+        
+        h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 1rem;
+            color: #6b7280;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            color: #4b5563;
+            margin-bottom: 8px;
+        }
+
+        input[type="file"] {
+            border: 2px solid #d1d5db;
+            padding: 10px;
+            border-radius: 8px;
+            width: 100%;
+            transition: border-color 0.2s;
+        }
+
+        input[type="file"]:focus {
+            outline: none;
+            border-color: #2563eb;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #2563eb;
+            color: white;
+            font-weight: 600;
+            border-radius: 8px;
+            transition: background-color 0.2s, opacity 0.2s;
+            cursor: pointer;
+            border: none;
+        }
+
+        button:hover:not(:disabled) {
+            background-color: #1d4ed8;
+        }
+
+        button:disabled {
+            background-color: #93c5fd;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+        
+        .message-box {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            font-weight: 600;
+            display: none;
+        }
+
+        .message-box.success {
+            background-color: #d1fae5;
+            color: #065f46;
+            border: 1px solid #34d399;
+        }
+
+        .message-box.error {
+            background-color: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #f87171;
+        }
+        
+        .message-box.alert {
+            background-color: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fbbd24;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Cadastro Seguro & Upload</h1>
+        <p class="subtitle">Formulário de cadastro com hash de senha (servidor) e upload de imagens.</p>
+
+        <div style="display:grid; gap:18px;">
+            <div class="form-group">
+                <h2 style="font-size:1.125rem; font-weight:700; margin-bottom:8px;">Criar conta</h2>
+                <label for="username">Usuário</label>
+                <input id="username" type="text" placeholder="seu_usuario" style="width:100%; padding:10px; border-radius:8px; border:1px solid #e5e7eb;" />
+                <label for="email" style="margin-top:8px; display:block">Email</label>
+                <input id="email" type="email" placeholder="seu@exemplo.com" style="width:100%; padding:10px; border-radius:8px; border:1px solid #e5e7eb;" />
+                <label for="password" style="margin-top:8px; display:block">Senha</label>
+                <input id="password" type="password" placeholder="••••••••" style="width:100%; padding:10px; border-radius:8px; border:1px solid #e5e7eb;" />
+                <button id="cadastrarBtn" style="margin-top:10px; background:#10b981;">Cadastrar</button>
+            </div>
+
+            <hr />
+
+            <div class="form-group">
+                <h2 style="font-size:1.125rem; font-weight:700; margin-bottom:8px;">Upload de imagens</h2>
+                <label for="arquivoInput">Arquivos para Upload:</label>
+                <input 
+                    type="file" 
+                    id="arquivoInput" 
+                    name="meusArquivos" 
+                    multiple 
+                    accept="image/png, image/jpeg" 
+                >
+                <button id="enviarBtn" style="margin-top:8px;">Enviar Arquivos</button>
+            </div>
+
+            <div id="messageBox" class="message-box"></div>
+        </div>
+    </div>
+
+    <script>
+    const enviarBtn = document.getElementById('enviarBtn');
+    const cadastrarBtn = document.getElementById('cadastrarBtn');
+    const messageBox = document.getElementById('messageBox');
+    const arquivoInput = document.getElementById('arquivoInput');
+
+    enviarBtn.addEventListener('click', enviarArquivos);
+    cadastrarBtn.addEventListener('click', cadastrarUsuario);
+
+        function exibirMensagem(mensagem, tipo) {
+            messageBox.textContent = mensagem;
+            messageBox.className = `message-box ${tipo}`;
+            messageBox.style.display = 'block';
+        }
+
+        function limparMensagem() {
+            messageBox.textContent = '';
+            messageBox.className = 'message-box';
+            messageBox.style.display = 'none';
+        }
+
+        async function enviarArquivos() {
+            limparMensagem();
+            enviarBtn.disabled = true;
+            enviarBtn.textContent = 'Enviando...';
+            
+            try {
+                const arquivos = arquivoInput.files;
+
+                if (arquivos.length === 0) {
+                    exibirMensagem('Nenhum arquivo selecionado.', 'alert');
+                    return;
+                }
+
+                const formData = new FormData();
+
+                for (const arquivo of arquivos) {
+                    formData.append('meusArquivos', arquivo);
+                }
+
+                const resposta = await fetch('http://localhost:3000/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (resposta.ok) {
+                    const resultado = await resposta.json();
+                    exibirMensagem(`✅ Upload realizado com sucesso! ${resultado.mensagem || ''}`, 'success');
+                } else {
+                    const erro = await resposta.json();
+                    exibirMensagem(`❌ Erro no upload: ${erro.mensagem || 'Falha desconhecida.'}`, 'error');
+                }
+
+            } catch (error) {
+                console.error('Erro de requisição:', error);
+                exibirMensagem(`Erro de conexão com o servidor. Verifique o console.`, 'error');
+            } finally {
+                enviarBtn.disabled = false;
+                enviarBtn.textContent = 'Enviar Arquivos';
+            }
+        }
+
+        async function cadastrarUsuario() {
+            limparMensagem();
+            cadastrarBtn.disabled = true;
+            cadastrarBtn.textContent = 'Cadastrando...';
+
+            const username = document.getElementById('username').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+
+            if (!username || !email || !password) {
+                exibirMensagem('Preencha todos os campos.', 'alert');
+                cadastrarBtn.disabled = false;
+                cadastrarBtn.textContent = 'Cadastrar';
+                return;
+            }
+
+            try {
+                const resposta = await fetch('http://localhost:3000/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, email, password })
+                });
+
+                const corpo = await resposta.json().catch(() => ({}));
+
+                if (resposta.ok) {
+                    exibirMensagem('✅ ' + (corpo.mensagem || 'Cadastro realizado.'), 'success');
+                } else {
+                    exibirMensagem('❌ ' + (corpo.mensagem || 'Falha no cadastro.'), 'error');
+                }
+
+            } catch (err) {
+                console.error('Erro ao cadastrar:', err);
+                exibirMensagem('Erro de conexão com servidor.', 'error');
+            } finally {
+                cadastrarBtn.disabled = false;
+                cadastrarBtn.textContent = 'Cadastrar';
+            }
+        }
+    </script>
+</body>
+</html>
